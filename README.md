@@ -25,7 +25,53 @@ Este README é só visão geral + quickstart. O detalhe vive em `docs/`:
 
 Cloudflare Workers (V8) · [Hono](https://hono.dev/) v4 · [Drizzle ORM](https://orm.drizzle.team/)
 · Cloudflare D1 (SQLite) · Zod v4 · Vitest · deploy via `wrangler`.
-Auth: Keycloak JWT (RS256/JWKS) em produção; `devAuthMiddleware` em dev.
+Auth: JWT HS256 emitido pelo próprio Worker (`/auth/login` e `/auth/refresh`, assinado com
+`JWT_SIGNING_SECRET`) e verificado por `localAuthMiddleware` em produção; `devAuthMiddleware` em dev.
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+  front[["UFCIM Front 3D<br/>SPA no Cloudflare Pages"]]
+  collector["collector/<br/>coletor Python de qualidade do ar"]
+  sensors["Sensores Tuya<br/>na LAN"]
+  adminUser(["Master admin"])
+
+  subgraph worker["Cloudflare Worker · Hono (src/app.ts)"]
+    mw["middleware<br/>CORS, auth JWT, sync de usuário,<br/>RBAC, rate limit, validação Zod"]
+    authR["/auth<br/>login, refresh, convites"]
+    apiR["/api/v1/*<br/>spaces, reservations, blockings,<br/>equipment, notifications, reports, stats…"]
+    adminR["/admin<br/>painel HTMX"]
+    ingestR["/ingest/v1<br/>leituras de sensores"]
+    cron["scheduled()<br/>limpeza diária 04:00 UTC"]
+    services["services/*<br/>regras de negócio"]
+    drizzle["Drizzle ORM<br/>db/schema.ts"]
+  end
+
+  d1[("Cloudflare D1<br/>ufcim-db / ufcim-db-dev")]
+  resend["Resend<br/>e-mail"]
+  telegram["Telegram<br/>alertas de pedidos de convite"]
+  turnstile["Turnstile<br/>anti-bot"]
+
+  front -- "/api/v1, /auth via _worker.js" --> mw
+  adminUser --> adminR
+  sensors --> collector
+  collector -- "lotes por token" --> ingestR
+  mw --> authR
+  mw --> apiR
+  mw --> adminR
+  authR --> services
+  apiR --> services
+  adminR --> services
+  ingestR --> services
+  cron --> d1
+  services --> drizzle --> d1
+  services --> resend
+  services --> telegram
+  services --> turnstile
+```
+
+O nó **UFCIM Front 3D** é o cliente em [UFCIM-FRONT3D](https://github.com/abner-augusto/UFCIM-FRONT3D); a arquitetura dele está no README daquele repositório. Detalhes de rotas, modelo de dados e RBAC ficam em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Quickstart
 
