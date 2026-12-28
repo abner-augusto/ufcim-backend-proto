@@ -39,6 +39,9 @@ class Statement {
   async all<T>() {
     return { results: this.db.prepare(this.sql).all(...this.params) as T[], success: true, meta: {} };
   }
+  async raw() {
+    return this.db.prepare(this.sql).all(...this.params).map((row) => Object.values(row));
+  }
   async run() {
     return this.exec();
   }

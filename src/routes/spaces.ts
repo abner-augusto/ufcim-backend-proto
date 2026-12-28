@@ -73,19 +73,6 @@ spaceRoutes.get('/:id/availability', validateQuery(availabilityQuerySchema), asy
 
   const availability = await service.getAvailability(c.req.param('id'), date, viewer);
 
-  // Audit log
-  if (viewer) {
-    const auditLog = new AuditLogService(db);
-    const occupiedCount = availability.filter(s => s.status === 'reserved' || s.status === 'blocked').length;
-    await auditLog.log(
-      viewer.userId,
-      'view_space_availability',
-      c.req.param('id'),
-      'space',
-      `Consultou disponibilidade em ${date} (${occupiedCount} slots ocupados)`
-    );
-  }
-
   return c.json(availability);
 });
 

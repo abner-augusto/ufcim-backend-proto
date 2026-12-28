@@ -133,7 +133,7 @@ export async function renderUsersView(
                                   hx-delete="/admin/actions/users/${user.id}"
                                   hx-target="#admin-content"
                                   hx-swap="innerHTML"
-                                  hx-confirm="Excluir permanentemente ${escapeAttribute(user.name)}? Esta ação não pode ser desfeita."
+                                  hx-confirm="Excluir permanentemente ${escapeAttribute(user.name)}? Nome, e-mail e matrícula serão apagados. Esta ação não pode ser desfeita."
                                 >
                                   <button type="submit" class="rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-xs text-red-700 hover:bg-red-100">Excluir</button>
                                 </form>`
