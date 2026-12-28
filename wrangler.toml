@@ -48,6 +48,8 @@ crons = ["0 4 * * *"]   # 04:00 UTC daily
 
 [env.production]
 main = "src/index.ts"
+# Preview URLs keep every past version reachable, unpatched, on the production database.
+preview_urls = false
 vars = { ENVIRONMENT = "production", JWT_ISSUER = "ufcim-prototype", INVITE_BASE_URL = "https://ufcim-front3d.pages.dev/", ADMIN_BASE_URL = "https://ufcim-production.abner-hey.workers.dev/admin", EMAIL_FROM = "UFCIM <noreply@ufcim.integrarte.arq.br>", ALLOWED_EMAIL_DOMAINS = "*.ufc.br,teste.com" }
 
 [env.production.observability]
