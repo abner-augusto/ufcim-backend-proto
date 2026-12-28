@@ -5,7 +5,7 @@ import { EquipmentService } from '@/services/equipment.service';
 import { EquipmentReportService } from '@/services/equipment-report.service';
 import { MaintenanceReportService } from '@/services/maintenance-report.service';
 import { validate, validateQuery } from '@/middleware/validation';
-import { rbac, extractRole } from '@/middleware/rbac';
+import { rbac, extractRole, viewerFrom } from '@/middleware/rbac';
 import { createEquipmentSchema, updateEquipmentStatusSchema } from '@/validators/equipment.schema';
 import {
   createEquipmentReportSchema,
@@ -74,7 +74,7 @@ equipmentRoutes.get('/reports/mine', async (c) => {
   const page = parseInt(c.req.query('page') ?? '1', 10);
   const limit = parseInt(c.req.query('limit') ?? '20', 10);
 
-  const reports = await service.listByUser(user.sub, page, limit);
+  const reports = await service.listByUser(viewerFrom(user), page, limit);
   return c.json(reports);
 });
 
@@ -144,7 +144,7 @@ equipmentRoutes.get(
 equipmentRoutes.get('/:id/reports', async (c) => {
   const db = createDb(c.env.DB);
   const service = new EquipmentReportService(db);
-  const reports = await service.listByEquipment(c.req.param('id'));
+  const reports = await service.listByEquipment(c.req.param('id'), viewerFrom(c.get('user')));
   return c.json(reports);
 });
 

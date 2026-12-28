@@ -10,7 +10,8 @@ head_sampling_rate = 1
 enabled = true
 head_sampling_rate = 1
 persist = true
-invocation_logs = true
+# Invocation logs record the full URL (invitation tokens, searched names); the app logs a redacted line instead.
+invocation_logs = false
 
 [observability.traces]
 enabled = true
@@ -29,7 +30,8 @@ head_sampling_rate = 1
 enabled = true
 head_sampling_rate = 1
 persist = true
-invocation_logs = true
+# Invocation logs record the full URL (invitation tokens, searched names); the app logs a redacted line instead.
+invocation_logs = false
 
 [env.dev.observability.traces]
 enabled = true
@@ -56,13 +58,12 @@ head_sampling_rate = 1
 enabled = true
 head_sampling_rate = 1
 persist = true
-invocation_logs = true
+# Invocation logs record the full URL (invitation tokens, searched names); the app logs a redacted line instead.
+invocation_logs = false
 
 [env.production.observability.traces]
-enabled = true
-persist = true
-# Each collector POST yields ~2.4 spans; 5% is enough for latency. Logs stay at 100%.
-head_sampling_rate = 0.05
+# Traces record the full URL, invitation tokens and searched names included.
+enabled = false
 
 [[env.production.d1_databases]]
 binding = "DB"

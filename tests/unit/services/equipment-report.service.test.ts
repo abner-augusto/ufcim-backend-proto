@@ -297,6 +297,8 @@ describe('EquipmentReportService.dismiss', () => {
   });
 });
 
+const STUDENT_VIEWER = { userId: 'user-1', role: 'student' as const };
+
 describe('EquipmentReportService.listByEquipment', () => {
   let db: ReturnType<typeof createMockDb>;
   let service: EquipmentReportService;
@@ -312,12 +314,21 @@ describe('EquipmentReportService.listByEquipment', () => {
 
   it('throws NotFoundError when equipment does not exist', async () => {
     db.query.equipment.findFirst.mockResolvedValue(undefined);
-    await expect(service.listByEquipment('nonexistent')).rejects.toThrow(NotFoundError);
+    await expect(service.listByEquipment('nonexistent', STUDENT_VIEWER)).rejects.toThrow(NotFoundError);
   });
 
   it('returns reports for equipment', async () => {
-    const result = await service.listByEquipment(SEED.equipment.id);
+    const result = await service.listByEquipment(SEED.equipment.id, STUDENT_VIEWER);
     expect(result).toHaveLength(1);
+  });
+
+  it('gives a student roles instead of names, and never e-mail or registration', async () => {
+    db.query.equipmentReports.findMany.mockResolvedValue([{ id: '1', reporter: SEED.user, acknowledger: SEED.user }] as never);
+
+    const [row] = await service.listByEquipment(SEED.equipment.id, STUDENT_VIEWER);
+
+    const person = { id: SEED.user.id, name: 'funcionário', role: 'staff' };
+    expect(row).toEqual({ id: '1', reporter: person, acknowledger: person });
   });
 });
 
@@ -393,12 +404,20 @@ describe('EquipmentReportService.listByUser', () => {
   });
 
   it('returns reports for the user', async () => {
-    const result = await service.listByUser('user-1', 1, 20);
+    const result = await service.listByUser(STUDENT_VIEWER, 1, 20);
     expect(result).toHaveLength(1);
   });
 
+  it('does not send the student the user row of who handled the ticket', async () => {
+    db.query.equipmentReports.findMany.mockResolvedValue([{ id: '1', acknowledger: SEED.user }] as never);
+
+    const [row] = await service.listByUser(STUDENT_VIEWER, 1, 20);
+
+    expect(row.acknowledger).toEqual({ id: SEED.user.id, name: 'funcionário', role: 'staff' });
+  });
+
   it('loads the ticket space so room tickets carry their room (MEL-026)', async () => {
-    await service.listByUser('user-1', 1, 20);
+    await service.listByUser(STUDENT_VIEWER, 1, 20);
     const call = db.query.equipmentReports.findMany.mock.calls[0]?.[0];
     expect(call.with).toMatchObject({ space: true });
   });

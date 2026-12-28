@@ -1,6 +1,7 @@
 import type { ErrorHandler } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { AppEnv } from '@/types/env';
+import { redactForLog } from '@/lib/log-redaction';
 
 export const globalErrorHandler: ErrorHandler<AppEnv> = (err, c) => {
   const isProd = c.env.ENVIRONMENT === 'production';
@@ -10,7 +11,7 @@ export const globalErrorHandler: ErrorHandler<AppEnv> = (err, c) => {
     name: err.name,
     code: (err as AppError).code,
     status: (err as AppError).statusCode,
-    path: c.req.path,
+    path: redactForLog(c.req.path),
     method: c.req.method,
   };
   if (!isProd) logRecord.stack = err.stack;

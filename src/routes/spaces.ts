@@ -9,10 +9,9 @@ import { ReportService } from '@/services/report.service';
 import { AuditLogService } from '@/services/audit-log.service';
 import { NotFoundError } from '@/middleware/error-handler';
 import { validate, validateQuery } from '@/middleware/validation';
-import { rbac, extractRole, isMasterAdmin } from '@/middleware/rbac';
+import { rbac, viewerFrom } from '@/middleware/rbac';
 import { createSpaceSchema, updateSpaceSchema, spaceQuerySchema } from '@/validators/space.schema';
 import { dateSchema } from '@/validators/common.schema';
-import type { UserRole } from '@/types/auth';
 
 export const spaceRoutes = new Hono<AppEnv>();
 
@@ -58,7 +57,7 @@ spaceRoutes.get(
 spaceRoutes.get('/:id', async (c) => {
   const db = createDb(c.env.DB);
   const service = new SpaceService(db);
-  const space = await service.getById(c.req.param('id'));
+  const space = await service.getForViewer(c.req.param('id'), viewerFrom(c.get('user')));
   return c.json(space);
 });
 
@@ -70,16 +69,7 @@ spaceRoutes.get('/:id/availability', validateQuery(availabilityQuerySchema), asy
 
   // Extract viewer from auth context (if authenticated)
   const user = c.get('user');
-  const viewer = user
-    ? {
-        userId: user.sub,
-        role: (
-          isMasterAdmin(user)
-            ? 'staff' as UserRole  // master admins get staff-level visibility
-            : (extractRole(user) ?? 'student')
-        ) as UserRole,
-      }
-    : undefined;
+  const viewer = user ? viewerFrom(user) : undefined;
 
   const availability = await service.getAvailability(c.req.param('id'), date, viewer);
 
@@ -125,14 +115,7 @@ spaceRoutes.get('/:id/report', rbac(['professor', 'staff', 'maintenance']), vali
     spaceId,
     startDate,
     endDate,
-    viewer: {
-      userId: user.sub,
-      role: (
-        isMasterAdmin(user)
-          ? 'staff' as UserRole
-          : (extractRole(user) ?? 'student')
-      ) as UserRole,
-    },
+    viewer: viewerFrom(user),
   });
 
   // Audit log

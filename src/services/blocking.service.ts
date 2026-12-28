@@ -4,6 +4,7 @@ import type { Database } from '@/db/client';
 import { ConflictError, ForbiddenError, NotFoundError } from '@/middleware/error-handler';
 import { AuditLogService } from './audit-log.service';
 import { NotificationService } from './notification.service';
+import { PERSON_COLUMNS, personRefFor, type ViewerInput } from '@/lib/reservation-privacy';
 import { datesBetween, deriveLegacyTimeSlot, intervalsOverlap } from '@/lib/schedule';
 
 interface CreateBlockingInput {
@@ -190,16 +191,17 @@ export class BlockingService {
     });
   }
 
-  async listBySpace(spaceId: string, date?: string) {
-    return this.db.query.blockings.findMany({
+  async listBySpace(spaceId: string, viewer: ViewerInput, date?: string) {
+    const rows = await this.db.query.blockings.findMany({
       where: and(
         eq(blockings.spaceId, spaceId),
         eq(blockings.status, 'active'),
         date ? eq(blockings.date, date) : undefined
       ),
-      with: { creator: true },
+      with: { creator: { columns: PERSON_COLUMNS } },
       orderBy: (b, { asc }) => [asc(b.date)],
     });
+    return rows.map((row) => ({ ...row, creator: row.creator && personRefFor(row.creator, viewer) }));
   }
 
   async listActive(filters: ListBlockingsFilters) {

@@ -196,6 +196,8 @@ describe('BlockingService.remove', () => {
   });
 });
 
+const STUDENT_VIEWER = { userId: 'student-1', role: 'student' as const };
+
 describe('BlockingService.listBySpace', () => {
   let db: ReturnType<typeof createMockDb>;
   let service: BlockingService;
@@ -208,16 +210,32 @@ describe('BlockingService.listBySpace', () => {
   it('returns active blockings for a space', async () => {
     db.query.blockings.findMany.mockResolvedValue([SEED.blocking]);
 
-    const result = await service.listBySpace(SEED.space.id);
+    const result = await service.listBySpace(SEED.space.id, STUDENT_VIEWER);
 
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(SEED.blocking.id);
   });
 
+  it('gives a student only the role of who blocked, never the user row', async () => {
+    db.query.blockings.findMany.mockResolvedValue([{ ...SEED.blocking, creator: SEED.user }] as never);
+
+    const [row] = await service.listBySpace(SEED.space.id, STUDENT_VIEWER);
+
+    expect(row.creator).toEqual({ id: SEED.user.id, name: 'funcionário', role: 'staff' });
+  });
+
+  it('gives a professor the name, without e-mail or registration', async () => {
+    db.query.blockings.findMany.mockResolvedValue([{ ...SEED.blocking, creator: SEED.user }] as never);
+
+    const [row] = await service.listBySpace(SEED.space.id, { userId: 'prof-1', role: 'professor' });
+
+    expect(row.creator).toEqual({ id: SEED.user.id, name: SEED.user.name, role: 'staff' });
+  });
+
   it('returns an empty list when no blockings exist', async () => {
     db.query.blockings.findMany.mockResolvedValue([]);
 
-    const result = await service.listBySpace(SEED.space.id);
+    const result = await service.listBySpace(SEED.space.id, STUDENT_VIEWER);
     expect(result).toEqual([]);
   });
 });

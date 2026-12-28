@@ -8,7 +8,14 @@ import { EquipmentReportService } from './equipment-report.service';
 import { SpaceManagerService } from './space-manager.service';
 import { departmentName } from '@/lib/department-name';
 import { buildAvailability, intervalsOverlap, DEFAULT_CLOSED_FROM, DEFAULT_CLOSED_TO } from '@/lib/schedule';
-import { formatReservationAuthor, reservationAuthorInput, requesterContactFor } from '@/lib/reservation-privacy';
+import {
+  formatReservationAuthor,
+  PERSON_COLUMNS,
+  personRefFor,
+  reservationAuthorInput,
+  requesterContactFor,
+  type ViewerInput,
+} from '@/lib/reservation-privacy';
 import type { UserRole } from '@/types/auth';
 
 interface CreateSpaceInput {
@@ -123,7 +130,7 @@ export class SpaceService {
   async getById(id: string) {
     const space = await this.db.query.spaces.findFirst({
       where: eq(spaces.id, id),
-      with: { equipment: true, managers: { with: { user: true } }, department: true },
+      with: { equipment: true, managers: { with: { user: { columns: { ...PERSON_COLUMNS, registration: true } } } }, department: true },
     });
     if (!space) throw new NotFoundError('Space');
 
@@ -145,6 +152,17 @@ export class SpaceService {
       })),
       openRoomReportStatus: Object.fromEntries(openRoomReports),
       department: departmentName(space.department),
+    };
+  }
+
+  async getForViewer(id: string, viewer: ViewerInput) {
+    const space = await this.getById(id);
+    return {
+      ...space,
+      managers: space.managers.map((manager) => ({
+        ...manager,
+        user: manager.user && personRefFor(manager.user, viewer),
+      })),
     };
   }
 

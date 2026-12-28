@@ -6,6 +6,7 @@ import {
   MAINTENANCE_CATEGORY_LABELS,
   type MaintenanceCategory,
 } from '@/validators/equipment-report.schema';
+import { PERSON_COLUMNS, personRefFor, type ViewerInput } from '@/lib/reservation-privacy';
 import { AuditLogService } from './audit-log.service';
 import { NotificationService } from './notification.service';
 
@@ -346,18 +347,23 @@ export class EquipmentReportService {
     return map;
   }
 
-  async listByEquipment(equipmentId: string) {
+  async listByEquipment(equipmentId: string, viewer: ViewerInput) {
     const equip = await this.db.query.equipment.findFirst({ where: eq(equipment.id, equipmentId) });
     if (!equip) throw new NotFoundError('Equipment');
 
-    return this.db.query.equipmentReports.findMany({
+    const rows = await this.db.query.equipmentReports.findMany({
       where: eq(equipmentReports.equipmentId, equipmentId),
       orderBy: (r, { desc }) => [desc(r.createdAt)],
       with: {
-        reporter: true,
-        acknowledger: true,
+        reporter: { columns: PERSON_COLUMNS },
+        acknowledger: { columns: PERSON_COLUMNS },
       },
     });
+    return rows.map((row) => ({
+      ...row,
+      reporter: row.reporter && personRefFor(row.reporter, viewer),
+      acknowledger: row.acknowledger && personRefFor(row.acknowledger, viewer),
+    }));
   }
 
   async listPending(filters: ListPendingFilters) {
@@ -378,25 +384,29 @@ export class EquipmentReportService {
       with: {
         equipment: { with: { space: { with: { department: true } } } },
         space: { with: { department: true } },
-        reporter: true,
-        acknowledger: true,
+        reporter: { columns: PERSON_COLUMNS },
+        acknowledger: { columns: PERSON_COLUMNS },
       },
       limit: filters.limit,
       offset: (filters.page - 1) * filters.limit,
     });
   }
 
-  async listByUser(userId: string, page: number = 1, limit: number = 20) {
-    return this.db.query.equipmentReports.findMany({
-      where: eq(equipmentReports.reportedBy, userId),
+  async listByUser(viewer: ViewerInput, page: number = 1, limit: number = 20) {
+    const rows = await this.db.query.equipmentReports.findMany({
+      where: eq(equipmentReports.reportedBy, viewer.userId),
       orderBy: (r, { desc }) => [desc(r.createdAt)],
       with: {
         equipment: { with: { space: true } },
         space: true,
-        acknowledger: true,
+        acknowledger: { columns: PERSON_COLUMNS },
       },
       limit,
       offset: (page - 1) * limit,
     });
+    return rows.map((row) => ({
+      ...row,
+      acknowledger: row.acknowledger && personRefFor(row.acknowledger, viewer),
+    }));
   }
 }

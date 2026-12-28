@@ -2,6 +2,7 @@ import { createMiddleware } from 'hono/factory';
 import type { JwtPayload, UserRole } from '@/types/auth';
 import type { Env } from '@/types/env';
 import { ROLE_LABELS } from '@/lib/role-labels';
+import type { ViewerInput } from '@/lib/reservation-privacy';
 
 /**
  * Restricts access to specific roles.
@@ -46,6 +47,13 @@ export function requireMasterAdmin() {
     }
     await next();
   });
+}
+
+export function viewerFrom(payload: JwtPayload): ViewerInput {
+  return {
+    userId: payload.sub,
+    role: isMasterAdmin(payload) ? 'staff' : (extractRole(payload) ?? 'student'),
+  };
 }
 
 /**
