@@ -64,7 +64,7 @@ export class InvitationRequestService {
       .returning();
 
     // Best-effort admin alert; never blocks the request flow.
-    await new TelegramService(this.env).notifyInvitationRequest({ name, email });
+    await new TelegramService(this.env).notifyInvitationRequest({ email });
 
     return created;
   }
