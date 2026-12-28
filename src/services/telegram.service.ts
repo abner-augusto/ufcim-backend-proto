@@ -53,19 +53,23 @@ export class TelegramService {
   }
 
   /** Notifies the admin chat that a new access request is awaiting review. */
-  async notifyInvitationRequest(input: { name: string; email: string }): Promise<TelegramResult> {
-    const name = escapeHtml(input.name);
-    const email = escapeHtml(input.email);
+  async notifyInvitationRequest(input: { email: string }): Promise<TelegramResult> {
+    const email = escapeHtml(maskEmail(input.email));
     const html = [
       '🔔 <b>Nova solicitação de convite</b>',
       '',
-      `<b>Nome:</b> ${name}`,
       `<b>E-mail:</b> ${email}`,
       '',
       'Acesse o painel administrativo para aprovar ou rejeitar.',
     ].join('\n');
     return this.send(html);
   }
+}
+
+export function maskEmail(email: string): string {
+  const at = email.lastIndexOf('@');
+  const visible = at > 2 ? 2 : 1;
+  return `${email.slice(0, visible)}***${email.slice(at)}`;
 }
 
 /** Escapes the characters Telegram's HTML parse mode treats as markup. */
