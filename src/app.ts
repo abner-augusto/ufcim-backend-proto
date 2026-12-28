@@ -6,6 +6,7 @@ import { logger } from 'hono/logger';
 import type { Env, AppVariables } from '@/types/env';
 import { globalErrorHandler } from '@/middleware/error-handler';
 import { createDb } from '@/db/client';
+import { redactForLog } from '@/lib/log-redaction';
 import { UserService } from '@/services/user.service';
 import { userRoutes } from '@/routes/users';
 import { spaceRoutes } from '@/routes/spaces';
@@ -86,7 +87,7 @@ export function createApp({ authMiddleware, devRoutes }: CreateAppOptions) {
     });
     return middleware(c, next);
   });
-  app.use('*', logger());
+  app.use('*', logger((line) => console.log(redactForLog(line))));
   app.onError(globalErrorHandler);
 
   app.get('/health', (c) => c.json({ status: 'ok', timestamp: new Date().toISOString() }));

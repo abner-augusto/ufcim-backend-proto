@@ -9,7 +9,7 @@ interface AuthorInput {
   ownerRole: string;
 }
 
-interface ViewerInput {
+export interface ViewerInput {
   userId: string;
   role: UserRole;
 }
@@ -46,6 +46,16 @@ interface PersonRef {
   id?: string;
   name: string;
   role: string;
+}
+
+export const PERSON_COLUMNS = { id: true, name: true, role: true } as const;
+
+export function personRefFor(person: PersonRef & { id: string }, viewer: ViewerInput) {
+  const { displayName } = formatReservationAuthor(
+    { ownerId: person.id, ownerName: person.name, ownerRole: person.role },
+    viewer
+  );
+  return { id: person.id, name: displayName, role: person.role };
 }
 
 /** A reservation row with its owner and (MEL-025) requester relations loaded. */

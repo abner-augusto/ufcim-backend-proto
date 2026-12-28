@@ -3,7 +3,7 @@ import type { AppEnv } from '@/types/env';
 import { createDb } from '@/db/client';
 import { BlockingService } from '@/services/blocking.service';
 import { validate } from '@/middleware/validation';
-import { rbac, extractRole } from '@/middleware/rbac';
+import { rbac, extractRole, viewerFrom } from '@/middleware/rbac';
 import { createBlockingSchema } from '@/validators/blocking.schema';
 import type { z } from 'zod';
 
@@ -54,6 +54,6 @@ blockingRoutes.get('/space/:spaceId', async (c) => {
   const service = new BlockingService(db);
   const date = c.req.query('date');
 
-  const data = await service.listBySpace(c.req.param('spaceId'), date);
+  const data = await service.listBySpace(c.req.param('spaceId'), viewerFrom(c.get('user')), date);
   return c.json(data);
 });

@@ -220,6 +220,22 @@ describe('SpaceService.getById', () => {
   });
 });
 
+describe('SpaceService.getForViewer', () => {
+  it('hides manager names from students and e-mail and registration from everyone', async () => {
+    const db = createMockDb();
+    db.query.spaces.findFirst.mockResolvedValue({
+      ...SEED.space, equipment: [], managers: [{ ...SEED.spaceManager, user: SEED.user }],
+    } as never);
+    const service = new SpaceService(db);
+
+    const forStudent = await service.getForViewer(SEED.space.id, { userId: 'student-1', role: 'student' });
+    const forStaff = await service.getForViewer(SEED.space.id, { userId: 'staff-2', role: 'staff' });
+
+    expect(forStudent.managers[0].user).toEqual({ id: SEED.user.id, name: 'funcionário', role: 'staff' });
+    expect(forStaff.managers[0].user).toEqual({ id: SEED.user.id, name: SEED.user.name, role: 'staff' });
+  });
+});
+
 describe('SpaceService.delete', () => {
   let db: ReturnType<typeof createMockDb>;
   let service: SpaceService;
