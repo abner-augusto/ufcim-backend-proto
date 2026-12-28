@@ -370,7 +370,7 @@ adminRoutes.delete('/actions/users/:id/sessions', async (c) => {
 adminRoutes.delete('/actions/users/:id', async (c) => {
   const db = createDb(c.env.DB);
   const service = new UserAdminService(db, c.env);
-  await service.softDelete(getActingUserId(c), c.req.param('id'));
+  await service.deleteAccount(getActingUserId(c), c.req.param('id'));
   return c.html(await renderUsersView(c, { message: 'Usuário excluído.' }));
 });
 

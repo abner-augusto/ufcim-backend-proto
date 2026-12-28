@@ -3,7 +3,7 @@ import { users, notifications } from '@/db/schema';
 import type { Database } from '@/db/client';
 import type { JwtPayload } from '@/types/auth';
 import { extractRole } from '@/middleware/rbac';
-import { NotFoundError } from '@/middleware/error-handler';
+import { NotFoundError, UnauthorizedError } from '@/middleware/error-handler';
 import { departmentName } from '@/lib/department-name';
 
 /** Rows returned by the requester search (MEL-025). */
@@ -56,9 +56,12 @@ export class UserService {
           department: payload.department ?? 'Unknown',
           updatedAt: now,
         },
+        setWhere: isNull(users.deletedAt),
       });
 
-    return this.getById(payload.sub);
+    const user = await this.getById(payload.sub);
+    if (user.deletedAt) throw new UnauthorizedError('Conta excluída');
+    return user;
   }
 
   async getById(id: string) {
