@@ -2,6 +2,7 @@
 # The one gate: typecheck, Vitest (with v8 coverage for CRAP), the collector's pytest, tropa quality.
 # Runs offline against local test doubles; it touches no remote database or Worker.
 set -uo pipefail
+unset $(git rev-parse --local-env-vars)
 cd "$(dirname "$0")/.."
 
 start=$(tropa gate tree) || { echo "check: FAILED (tropa gate tree)"; exit 1; }
