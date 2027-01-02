@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
-tropa gate passed full
-case $? in 0) exit 0 ;; 3) exit 1 ;; esac
-exec bash "$(git rev-parse --show-toplevel)/scripts/check"
+refs="$(cat)"
+status=0
+printf '%s\n' "$refs" | tropa gate passed full || status=$?
+case $status in 0) exit 0 ;; 3) exit 1 ;; esac
+bash "$(git rev-parse --show-toplevel)/scripts/check" || exit 1
+printf '%s\n' "$refs" | tropa gate passed full >/dev/null && exit 0
+echo "pre-push: refused, the check ran on the working tree, which differs from the pushed commit; commit or remove the difference and push again" >&2
+exit 1
